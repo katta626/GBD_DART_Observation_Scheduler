@@ -17,6 +17,7 @@ from astropy import units as u
 from astropy.coordinates import EarthLocation
 from astropy.time import Time
 import requests
+from PIL import Image
 
 try:
     import h5py
@@ -107,6 +108,17 @@ def start_hdf5_sync_runner(runtime: dict) -> None:
         runtime.pop("hdf5_sync_error", None)
     except OSError as exc:
         runtime["hdf5_sync_error"] = f"Unable to start HDF5 sync: {exc}"
+
+
+def show_preview(preview_path):
+    """Show a preview PNG, or a caption if the file is empty, half-written or corrupt."""
+    try:
+        with Image.open(preview_path) as image:
+            image.verify()
+    except Exception:
+        st.caption(f"Preview unreadable: {os.path.basename(str(preview_path))}")
+        return
+    st.image(str(preview_path), width="stretch")
 
 
 @st.cache_resource(show_spinner=False)
@@ -1175,7 +1187,8 @@ def render_archive_detail(record: dict) -> None:
         st.markdown(f"#### {record['pulsar']}")
         st.caption(f"Observed {record['observation_date_label']} · added {record['created_at']}")
         if record["preview_path"]:
-            st.image(record["preview_path"], width="stretch")
+            show_preview(record["preview_path"])
+            #st.image(record["preview_path"], width="stretch")
         else:
             st.caption("Preview image not available.")
         st.caption(f"`{record['file_name']}`")
@@ -1251,7 +1264,8 @@ def render_latest_observations(archive_records: list[dict]) -> None:
     for position, (column, record) in enumerate(zip(st.columns(ARCHIVE_LATEST_COUNT), latest_records)):
         with column.container(border=True):
             if record["preview_path"]:
-                st.image(record["preview_path"], width="stretch")
+                show_preview(record["preview_path"])
+                #st.image(record["preview_path"], width="stretch")
             else:
                 st.caption("No preview")
             st.caption(f"**{record['pulsar']}**  \n{record['observation_date_label']}")
